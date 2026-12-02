@@ -17,7 +17,10 @@ import { defineConfig, type Plugin } from "vite";
  *   4. sw.js копируется рядом с index.html (без него нет офлайн-режима).
  */
 function pwa(): Plugin {
-  let root = process.cwd();
+  // абсолютные пути, не зависящие от того, что Vite считает root
+  let projectDir = process.cwd();
+  let manifestPath = "";
+  let swSource = "";
   let outDir = "dist";
 
   return {
@@ -26,14 +29,19 @@ function pwa(): Plugin {
     enforce: "post",
 
     configResolved(cfg) {
-      root = cfg.root;
-      outDir = cfg.build.outDir;
+      // configFile лежит в корне проекта — от него и считаем public/ и outDir
+      projectDir = path.dirname(cfg.configFile || path.join(process.cwd(), "vite.config.ts"));
+      manifestPath = path.join(projectDir, "public", "manifest.webmanifest");
+      swSource = path.join(projectDir, "public", "sw.js");
+      // outDir может быть относительным (и относительно cfg.root!) — приводим к абсолютному
+      outDir = path.isAbsolute(cfg.build.outDir)
+        ? cfg.build.outDir
+        : path.resolve(cfg.root, cfg.build.outDir);
     },
 
     transformIndexHtml: {
       order: "post",
       handler(html) {
-        const manifestPath = path.join(root, "public", "manifest.webmanifest");
         if (!fs.existsSync(manifestPath)) return html;
 
         const b64 = Buffer.from(fs.readFileSync(manifestPath, "utf8"), "utf8").toString("base64");
@@ -50,7 +58,7 @@ function pwa(): Plugin {
     },
 
     closeBundle() {
-      const dir = path.resolve(root, outDir);
+      const dir = outDir;
       const htmlPath = path.join(dir, "index.html");
       if (!fs.existsSync(htmlPath)) return;
 
@@ -75,7 +83,6 @@ function pwa(): Plugin {
       }
 
       // ---- service worker рядом с index.html ----
-      const swSource = path.join(root, "public", "sw.js");
       const swTarget = path.join(dir, "sw.js");
       if (fs.existsSync(swSource) && !fs.existsSync(swTarget)) {
         fs.copyFileSync(swSource, swTarget);
