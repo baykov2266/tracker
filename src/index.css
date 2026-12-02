@@ -1,1 +1,194 @@
 @import "tailwindcss";
+
+/* ================= ПЛАВНЫЕ АНИМАЦИИ ================= */
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* якоря не прилипают к самому краю экрана */
+[id] {
+  scroll-margin-top: 24px;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* медленное «дыхание» фонового свечения */
+@keyframes aurora {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  50% {
+    opacity: 0.75;
+    transform: scale(1.08) translate3d(0, -10px, 0);
+  }
+}
+
+/* мягкое покачивание панели с превью */
+@keyframes float-soft {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+/* пульс «онлайн» индикатора */
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 12px rgba(56, 189, 248, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0);
+  }
+}
+
+/* появление секций при прокрутке */
+.reveal {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  transition:
+    opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* появление шапки при загрузке */
+.animate-in {
+  animation: fade-up 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-fade {
+  animation: fade-in 0.9s ease-out both;
+}
+
+.aurora {
+  animation: aurora 14s ease-in-out infinite;
+}
+
+.float-soft {
+  animation: float-soft 7s ease-in-out infinite;
+}
+
+.online-dot {
+  animation: pulse-ring 2.4s ease-out infinite;
+}
+
+/* карточки: мягкий подъём при наведении */
+.card-lift {
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.35s ease,
+    background-color 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+.card-lift:hover {
+  transform: translate3d(0, -4px, 0);
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 18px 40px -24px rgba(56, 189, 248, 0.55);
+}
+
+/* кнопки и ссылки — плавные переходы и «нажатие» */
+button,
+a,
+input,
+textarea,
+select {
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.25s ease,
+    opacity 0.25s ease;
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+a:active {
+  transform: scale(0.98);
+}
+
+/* ползунок прозрачности чуть живее */
+input[type="range"] {
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  transition: transform 0.2s ease;
+}
+
+input[type="range"]:hover::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+
+/* чтобы подсветка уроков не дёргалась */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* уважаем настройку «уменьшить движение» в iOS/macOS */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .animate-in,
+  .animate-fade,
+  .aurora,
+  .float-soft,
+  .online-dot {
+    animation: none !important;
+  }
+
+  .card-lift:hover {
+    transform: none;
+  }
+
+  button,
+  a,
+  input,
+  textarea,
+  select {
+    transition: none;
+  }
+}
