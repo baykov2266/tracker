@@ -34,13 +34,14 @@ jobs:
         run: npx tsc --noEmit
 
       - name: Build
-        run: npm run build
+        run: npm run build   # собирает в site/
 
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          # публикуем собранный сайт (если Pages переключить на GitHub Actions)
+          path: site
 
   deploy:
     needs: build
