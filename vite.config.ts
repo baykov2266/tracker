@@ -88,6 +88,11 @@ function pwa(): Plugin {
 export default defineConfig({
   // на GitHub Pages сайт живёт в подпапке /tracker/, поэтому пути относительные
   base: "./",
+  // HTML-вход приложения — в app/, а собранный сайт кладём в site/.
+  // Так корень репозитория остаётся «чистым» (никаких исходников по URL),
+  // а GitHub Pages раздаёт именно site/ — см. .github/workflows/deploy.yml
+  root: "app",
+  publicDir: path.resolve(path.dirname(new URL(import.meta.url).pathname), "public"),
   plugins: [react(), tailwindcss(), pwa()],
   build: {
     target: "es2019",
