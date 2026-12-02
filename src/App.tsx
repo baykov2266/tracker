@@ -1,5 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import WidgetPreview from "./components/WidgetPreview";
+import {
+  IconArrowDown,
+  IconBraces,
+  IconCheck,
+  IconClose,
+  IconDownload,
+  IconDots,
+  IconPhone,
+  IconPlay,
+  IconPlus,
+  IconShare,
+} from "./components/Icons";
 import { DEFAULT_CONFIG, MAX_LESSONS, WidgetConfig, buildScript } from "./lib/script";
 
 const STORAGE_KEY = "scriptable-schedule-config-v1";
@@ -106,19 +118,28 @@ function InstallHint() {
   return (
     <div className="animate-in pointer-events-auto fixed bottom-3 left-3 right-3 z-50 mx-auto max-w-md rounded-2xl border border-white/15 bg-[#0d0d12]/95 p-4 text-sm text-white/75 shadow-2xl backdrop-blur-xl sm:left-auto sm:right-4 sm:bottom-4">
       <div className="flex items-start gap-3">
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-sky-500/20 text-base">📲</span>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sky-500/20 text-sky-300">
+          <IconPhone size={18} />
+        </span>
         <div className="min-w-0">
           <div className="font-semibold text-white">Поставить как приложение</div>
           <p className="mt-1 leading-relaxed">
             {mode === "ios" ? (
               <>
-                В Safari нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх) →{" "}
-                <b>«На экран "Домой"»</b>. Откроется на весь экран и будет работать офлайн.
+                В Safari нажми{" "}
+                <b className="inline-flex items-center gap-1 align-middle text-white">
+                  <IconShare size={14} /> «Поделиться»
+                </b>{" "}
+                → <b>«На экран "Домой"»</b>. Откроется на весь экран и будет работать офлайн.
               </>
             ) : (
               <>
-                Меню браузера <b>⋮</b> → <b>«Установить приложение»</b> (или «Добавить на главный
-                экран»). Откроется на весь экран и будет работать офлайн.
+                Меню браузера{" "}
+                <b className="inline-flex items-center gap-1 align-middle text-white">
+                  <IconDots size={14} /> «Ещё»
+                </b>{" "}
+                → <b>«Установить приложение»</b> (или «Добавить на главный экран»). Откроется на весь
+                экран и будет работать офлайн.
               </>
             )}
           </p>
@@ -126,17 +147,18 @@ function InstallHint() {
         <button
           onClick={hide}
           aria-label="Скрыть подсказку"
-          className="shrink-0 rounded-lg px-2 py-1 text-white/40 hover:bg-white/10 hover:text-white/80"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-white/40 hover:bg-white/10 hover:text-white/80"
         >
-          ✕
+          <IconClose size={16} />
         </button>
       </div>
     </div>
   );
 }
 
+// text-base (16px) обязателен: при меньшем шрифте iOS зумит страницу по тапу в поле
 const inputCls =
-  "w-full rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-sky-400/70";
+  "w-full rounded-xl bg-white/5 border border-white/10 px-3 py-2.5 text-base sm:text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-sky-400/70 focus:bg-white/[0.07]";
 
 /** Плавное появление секции, когда она попадает в экран */
 function useReveal<T extends HTMLElement>() {
@@ -189,13 +211,13 @@ function Section({
 
 function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
-    <li className="card-lift flex gap-4 rounded-2xl bg-white/[0.04] border border-white/10 p-4 sm:p-5">
-      <div className="shrink-0 w-9 h-9 rounded-full bg-sky-500 text-black font-bold grid place-items-center">
+    <li className="flex gap-3 rounded-2xl bg-white/[0.04] border border-white/10 p-4 sm:gap-4 sm:p-5">
+      <div className="shrink-0 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-sky-500 text-black font-bold grid place-items-center">
         {n}
       </div>
       <div>
-        <div className="font-semibold text-lg">{title}</div>
-        <div className="text-white/70 text-sm sm:text-base mt-1 leading-relaxed">{children}</div>
+        <div className="font-semibold text-base sm:text-lg leading-snug">{title}</div>
+        <div className="text-white/70 text-[14px] sm:text-base mt-1 leading-relaxed break-words">{children}</div>
       </div>
     </li>
   );
@@ -270,17 +292,17 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#07070a] text-white">
       <div className="aurora pointer-events-none fixed inset-0 -z-0 opacity-60 [background:radial-gradient(60%_40%_at_50%_0%,rgba(56,130,246,0.25),transparent_70%)]" />
-      <div className="relative mx-auto max-w-6xl px-4 sm:px-6 py-10 sm:py-14">
+      <div className="relative mx-auto max-w-6xl px-3 sm:px-6 py-8 sm:py-14">
         {/* HERO */}
         <header className="text-center max-w-3xl mx-auto">
           <div className="animate-in inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-white/70">
             <span className="online-dot inline-block h-1.5 w-1.5 rounded-full bg-sky-400" />
-            <span className="font-mono text-sky-300">{"{ }"}</span> Scriptable · iOS виджет
+            <IconBraces size={14} className="text-sky-300" /> Scriptable · iOS виджет
           </div>
-          <h1 className="animate-in mt-5 text-4xl sm:text-6xl font-extrabold tracking-tight [animation-delay:120ms]">
+          <h1 className="animate-in mt-4 text-[32px] leading-[1.1] sm:mt-5 sm:text-6xl font-extrabold tracking-tight [animation-delay:120ms]">
             Виджет <span className="text-sky-400">расписания</span> и автобуса
           </h1>
-          <p className="animate-in mt-4 text-white/60 text-base sm:text-lg [animation-delay:240ms]">
+          <p className="animate-in mt-3 text-white/60 text-[15px] leading-relaxed sm:mt-4 sm:text-lg [animation-delay:240ms]">
             Уроки на сегодня, время до остановки и сколько минут осталось до автобуса — прямо на
             рабочем столе iPhone. Настрой под себя, скопируй код и вставь в Scriptable.
           </p>
@@ -288,7 +310,8 @@ export default function App() {
             href="#generator"
             className="animate-in inline-block mt-6 rounded-full bg-sky-500 hover:bg-sky-400 hover:shadow-[0_10px_30px_-10px_rgba(56,189,248,0.8)] transition text-black font-semibold px-6 py-3 [animation-delay:360ms]"
           >
-            Собрать мой виджет ↓
+            Собрать мой виджет
+            <IconArrowDown size={16} className="ml-2 inline-block align-[-2px]" />
           </a>
         </header>
 
@@ -296,7 +319,7 @@ export default function App() {
         <Section id="generator" title="1. Настрой и посмотри превью">
           <div className="grid lg:grid-cols-2 gap-6">
             {/* FORM */}
-            <div className="card-lift rounded-3xl border border-white/10 bg-white/[0.03] p-5 space-y-6">
+            <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-4 sm:p-5 space-y-5 sm:space-y-6">
               <div>
                 <div className="text-sm font-semibold mb-2 text-white/80">Уроки</div>
                 <div className="space-y-2">
@@ -306,7 +329,7 @@ export default function App() {
                         type="time"
                         value={l.time}
                         onChange={(e) => setLesson(i, { time: e.target.value })}
-                        className={inputCls + " !w-28 shrink-0"}
+                        className={inputCls + " !w-[104px] shrink-0 tabular-nums sm:!w-28"}
                       />
                       <input
                         value={l.name}
@@ -321,10 +344,10 @@ export default function App() {
                             cfg.lessons.filter((_, idx) => idx !== i)
                           )
                         }
-                        className="shrink-0 w-10 rounded-xl bg-white/5 hover:bg-red-500/30 border border-white/10"
-                        aria-label="Удалить"
+                        className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/5 text-white/50 hover:bg-red-500/25 hover:text-red-300 border border-white/10"
+                        aria-label="Удалить урок"
                       >
-                        ✕
+                        <IconClose size={16} />
                       </button>
                     </div>
                   ))}
@@ -332,9 +355,12 @@ export default function App() {
                 <button
                   disabled={cfg.lessons.length >= MAX_LESSONS}
                   onClick={() => set("lessons", [...cfg.lessons, { time: "14:00", name: "" }])}
-                  className="mt-3 text-sm text-sky-400 hover:text-sky-300 disabled:text-white/30"
+                  className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-[15px] text-sky-400 hover:text-sky-300 hover:bg-sky-400/10 disabled:text-white/30 disabled:hover:bg-transparent sm:mt-3"
                 >
-                  + Добавить урок ({cfg.lessons.length}/{MAX_LESSONS})
+                  <IconPlus size={16} /> Добавить урок
+                  <span className="text-white/35">
+                    {cfg.lessons.length}/{MAX_LESSONS}
+                  </span>
                 </button>
                 {cfg.lessons.length > 6 && (
                   <p className="mt-1 text-xs text-white/40">
@@ -355,7 +381,7 @@ export default function App() {
                         onClick={() =>
                           set("days", on ? cfg.days.filter((x) => x !== d) : [...cfg.days, d])
                         }
-                        className={`px-3 py-1.5 rounded-full text-sm border transition ${
+                        className={`min-h-11 min-w-[52px] rounded-full px-3 text-[15px] border transition active:scale-95 ${
                           on
                             ? "bg-sky-500 text-black border-sky-500 font-semibold"
                             : "bg-white/5 border-white/10 text-white/60"
@@ -368,7 +394,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <label className="text-sm text-white/80">
                   До остановки, мин
                   <input
@@ -387,7 +413,7 @@ export default function App() {
                     className={inputCls + " mt-1"}
                   />
                 </label>
-                <label className="text-sm text-white/80">
+                <label className="col-span-2 text-sm text-white/80 sm:col-span-1">
                   Урок, мин
                   <input
                     type="number"
@@ -427,7 +453,7 @@ export default function App() {
                     <button
                       key={v}
                       onClick={() => set("busMode", v)}
-                      className={`rounded-xl px-3 py-2 text-sm border transition ${
+                      className={`min-h-11 rounded-xl px-3 text-sm border transition active:scale-[0.98] ${
                         cfg.busMode === v
                           ? "bg-sky-500/20 border-sky-400 text-sky-200"
                           : "bg-white/5 border-white/10 text-white/60"
@@ -493,23 +519,25 @@ export default function App() {
             {/* PREVIEW */}
             <div className="lg:sticky lg:top-6 self-start">
               <div
-                className="float-soft rounded-3xl border border-white/10 p-5 sm:p-8 flex flex-col items-center gap-5"
+                className="rounded-3xl border border-white/10 p-3 sm:p-8 flex flex-col items-center gap-4 sm:gap-5"
                 style={{
                   background:
                     "radial-gradient(circle at 20% 15%, #5b8cff 0%, transparent 45%), radial-gradient(circle at 85% 80%, #ff5fa2 0%, transparent 45%), linear-gradient(160deg,#0b1d3a,#1d0f2e)",
                 }}
               >
-                <div className="animate-fade w-full flex justify-center"><WidgetPreview cfg={cfg} date={previewDate} /></div>
-                <div className="flex items-center gap-3 text-sm text-white/70 flex-wrap justify-center">
+                <div className="animate-fade w-full flex justify-center">
+                  <WidgetPreview cfg={cfg} date={previewDate} />
+                </div>
+                <div className="flex w-full items-center gap-2 text-sm text-white/70 flex-wrap justify-center sm:gap-3">
                   <span>Проверить на время:</span>
                   <input
                     type="time"
                     value={simTime}
                     onChange={(e) => setSimTime(e.target.value)}
-                    className={inputCls + " !w-28"}
+                    className={inputCls + " !w-[116px] text-center tabular-nums sm:!w-28"}
                   />
                   {simTime && (
-                    <button onClick={() => setSimTime("")} className="text-sky-400">
+                    <button onClick={() => setSimTime("")} className="min-h-11 px-2 text-sky-400">
                       сейчас
                     </button>
                   )}
@@ -528,24 +556,30 @@ export default function App() {
         {/* CODE */}
         <Section id="code" title="2. Скопируй готовый код">
           <div className="rounded-3xl border border-white/10 bg-[#0d0d12] overflow-hidden">
-            <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/10 flex-wrap">
+            <div className="flex flex-col items-stretch gap-2 px-3 py-3 border-b border-white/10 sm:flex-row sm:items-center sm:justify-between sm:px-4">
               <div className="text-sm text-white/60 font-mono">Schedule Widget.js</div>
               <div className="flex gap-2">
                 <button
                   onClick={download}
-                  className="rounded-full border border-white/15 px-4 py-1.5 text-sm hover:bg-white/10"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/15 px-4 text-sm hover:bg-white/10"
                 >
-                  Скачать .js
+                  <IconDownload size={15} /> Скачать .js
                 </button>
                 <button
                   onClick={copy}
-                  className="rounded-full bg-sky-500 hover:bg-sky-400 hover:shadow-[0_8px_24px_-8px_rgba(56,189,248,0.9)] text-black font-semibold px-4 py-1.5 text-sm"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-sky-500 hover:bg-sky-400 hover:shadow-[0_8px_24px_-8px_rgba(56,189,248,0.9)] text-black font-semibold px-4 text-sm"
                 >
-                  {copied ? "Скопировано ✓" : "Копировать код"}
+                  {copied ? (
+                    <>
+                      <IconCheck size={15} /> Скопировано
+                    </>
+                  ) : (
+                    "Копировать код"
+                  )}
                 </button>
               </div>
             </div>
-            <pre className="p-4 text-[12px] sm:text-[13px] leading-relaxed overflow-auto max-h-[480px] text-emerald-100/90 font-mono">
+            <pre className="p-3 sm:p-4 text-[11px] sm:text-[13px] leading-relaxed overflow-auto max-h-[420px] sm:max-h-[480px] text-emerald-100/90 font-mono whitespace-pre [-webkit-overflow-scrolling:touch]">
               {code}
             </pre>
           </div>
@@ -555,8 +589,9 @@ export default function App() {
         <Section id="install" title="3. Как установить на iPhone">
           <ol className="grid gap-3">
             <Step n={1} title="Скачай Scriptable">
-              Открой App Store и найди приложение <b>Scriptable</b> (иконка с фигурными скобками
-              «{"{ }"}»). Оно бесплатное. Работает на iPhone и iPad с iOS 14 и новее.
+              Открой App Store и найди приложение <b>Scriptable</b> (иконка с фигурными скобками{" "}
+              <IconBraces size={14} className="inline-block align-[-2px] text-sky-300" />). Оно
+              бесплатное. Работает на iPhone и iPad с iOS 14 и новее.
             </Step>
             <Step n={2} title="Создай новый скрипт">
               Открой Scriptable и нажми <b>«+»</b> в правом верхнем углу. Откроется пустой
@@ -569,7 +604,11 @@ export default function App() {
             </Step>
             <Step n={4} title="Назови скрипт и проверь">
               Нажми на название вверху (по умолчанию «Untitled Script») и назови, например,{" "}
-              <b>Расписание</b>. Затем нажми кнопку <b>▶ Run</b> справа снизу — появится
+              <b>Расписание</b>. Затем нажми кнопку{" "}
+              <b className="inline-flex items-center gap-1 align-middle">
+                <IconPlay size={13} /> Run
+              </b>{" "}
+              справа снизу — появится
               предпросмотр виджета. Если всё видно, значит код работает.
             </Step>
             <Step n={5} title="Добавь виджет на рабочий стол">
