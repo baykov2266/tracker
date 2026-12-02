@@ -14,8 +14,21 @@ createRoot(document.getElementById("root")!).render(
 // sw.js реально отдаётся сервером — поэтому ошибки глушим молча.
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {
-      /* офлайн-режим недоступен — сайт всё равно работает */
-    });
+    navigator.serviceWorker
+      .register("./sw.js", { updateViaCache: "none" })
+      .then((reg) => {
+        // если ждёт новая версия — сразу активируем, чтобы обновления приходили
+        reg.addEventListener("updatefound", () => {
+          const worker = reg.installing;
+          worker?.addEventListener("statechange", () => {
+            if (worker.state === "installed" && navigator.serviceWorker.controller) {
+              worker.postMessage("skip-waiting");
+            }
+          });
+        });
+      })
+      .catch(() => {
+        /* офлайн-режим недоступен — сайт всё равно работает */
+      });
   });
 }
