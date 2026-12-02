@@ -128,22 +128,185 @@ function minutesToBus() {
   return (BUS_INTERVAL - (nowMin % BUS_INTERVAL)) % BUS_INTERVAL;
 }
 
+// ---------- разбор ответа открытого API транспорта СПб (ОРГП) ----------
+// Эндпоинт: http://transport.orgp.spb.ru/Portal/transport/internalapi/forecast/bystop?stopID=<id>
+//
+// !!! ВАЖНО: реальная доступность этой ручки и точная схема её JSON в боевых
+// !!! условиях НЕ подтверждены. Поэтому функция не полагается на конкретные поля,
+// !!! а рекурсивно обходит весь ответ и эвристически вытаскивает времена/минуты
+// !!! прибытия. Как только появится пример реального ответа — эвристику нужно
+// !!! уточнить под точные поля (например, взять конкретный путь вроде
+// !!! data.arrivals[].time).
+//
+// Возвращает { minutes } (число минут до ближайшего автобуса) или null, если
+// ничего распознать не удалось. Никогда не бросает исключение.
+function parseOrgpForecast(node, routeFilter, nowMin) {
+  const route = String(routeFilter || "").trim().toUpperCase();
+  let best = null; // минимум минут до прибытия
+
+  const toNum = (v) => {
+    if (typeof v === "number" && isFinite(v)) return v;
+    if (typeof v === "string") {
+      const s = v.trim();
+      if (/^-?\\d+([.,]\\d+)?$/.test(s)) return parseFloat(s.replace(",", "."));
+    }
+    return null;
+  };
+
+  // "08:05" / "8:05" -> минуты с начала суток
+  const hhmm = (v) => {
+    if (typeof v !== "string") return null;
+    const m = v.match(/^\\s*(\\d{1,2}):(\\d{2})(?::\\d{2})?\\s*$/);
+    if (!m) return null;
+    const h = parseInt(m[1], 10);
+    const mi = parseInt(m[2], 10);
+    if (h > 23 || mi > 59) return null;
+    return h * 60 + mi;
+  };
+
+  // значение поля имени маршрута -> "42", "42А" ... (иногда это объект/массив)
+  const routeNames = (v) => {
+    if (v === null || v === undefined) return [];
+    if (typeof v === "string" || typeof v === "number") return [String(v).trim().toUpperCase()];
+    if (Array.isArray(v)) return v.map(routeNames).reduce((a, b) => a.concat(b), []);
+    if (typeof v === "object") {
+      let out = [];
+      for (const k of Object.keys(v)) out = out.concat(routeNames(v[k]));
+      return out;
+    }
+    return [];
+  };
+
+  const ROUTE_KEYS = ["route", "routeName", "route_number", "routeNum", "marshrut", "routeShortName", "routeShortTitle"];
+  const normRoute = (x) => String(x || "").trim().toUpperCase().replace(/^0+(?=\\d)/, "");
+
+  // совпадает ли номер маршрута с BUS_NUMBER: "42" == "42" / "042" / "42А"...
+  const matchesRoute = (obj) => {
+    if (!route) return true; // фильтр не задан — берём всё
+    for (const k of ROUTE_KEYS) {
+      if (!obj) continue;
+      for (const nm of routeNames(obj[k])) {
+        const nmNorm = normRoute(nm);
+        if (nmNorm === route) return true; // точное совпадение номера
+        if (/^\\d+$/.test(route) && nmNorm.split(/[^0-9]/)[0] === route) return true; // "42" ~ "42А"
+      }
+    }
+    return false;
+  };
+
+  const consider = (minutes) => {
+    if (typeof minutes !== "number" || !isFinite(minutes)) return;
+    if (minutes < 0) return; // уже уехал
+    if (best === null || minutes < best) best = minutes;
+  };
+
+  const walk = (obj, depth, routeOk) => {
+    if (obj === null || depth > 12) return;
+
+    if (Array.isArray(obj)) {
+      for (const item of obj) walk(item, depth + 1, routeOk);
+      return;
+    }
+    if (typeof obj !== "object") return;
+
+    // если на этом уровне виден номер маршрута и он не наш — пропускаем ветку
+    const hasRouteField = ROUTE_KEYS.some((k) => obj[k] !== undefined && obj[k] !== null);
+    const hereOk = hasRouteField ? matchesRoute(obj) : routeOk;
+    if (!hereOk) return;
+
+    // 1) явные «минуты до прибытия»
+    for (const k of Object.keys(obj)) {
+      if (/^(min|mins|minutes|timeleft|time_left|await|eta|remaining)$/i.test(k)) {
+        const num = toNum(obj[k]);
+        if (num !== null && num >= 0 && num <= 180) consider(Math.round(num));
+      }
+      if (/^(arrivalinminutes|minutesleft|minutes_to_arrival)$/i.test(k)) {
+        const num = toNum(obj[k]);
+        if (num !== null && num >= 0 && num <= 180) consider(Math.round(num));
+      }
+    }
+
+    // 2) абсолютное время прибытия -> минуты от «сейчас»
+    for (const k of Object.keys(obj)) {
+      // номера маршрутов/ТС сами по себе не считаем временем прибытия
+      if (ROUTE_KEYS.indexOf(k) >= 0 || /^(number|num|id|vehicleid|gosnomer|board)$/i.test(k)) continue;
+      if (/^(time|arrival|arrivaltime|arrivetime|forecast|expected|scheduled)$/i.test(k)) {
+        const v = obj[k];
+
+        const asClock = hhmm(v);
+        if (asClock !== null) {
+          let diff = asClock - nowMin;
+          if (diff < -60) diff += 1440; // время после полуночи
+          if (diff >= 0 && diff <= 180) consider(diff);
+          continue;
+        }
+
+        const num = toNum(v);
+        if (num === null) continue;
+        // unix-время в секундах / миллисекундах
+        if (num > 1e12) {
+          const diff = Math.round((num - Date.now()) / 60000);
+          if (diff >= 0 && diff <= 180) consider(diff);
+        } else if (num > 1e9) {
+          const diff = Math.round((num - Date.now() / 1000) / 60);
+          if (diff >= 0 && diff <= 180) consider(diff);
+        }
+      }
+    }
+
+    // 3) идём глубже по всем полям
+    for (const k of Object.keys(obj)) {
+      const v = obj[k];
+      if (v !== null && typeof v === "object") walk(v, depth + 1, hereOk);
+    }
+  };
+
+  try {
+    walk(node, 0, true);
+  } catch (e) {
+    return null;
+  }
+
+  return best === null ? null : { minutes: best };
+}
+
 let bus = minutesToBus();
 let isLive = false;
 
-// ---------- «живые» данные со своего сервера (если указан LIVE_URL) ----------
-// Сервер должен вернуть JSON вида: { "minutes": 12 }
+// ---------- «живые» данные (если указан LIVE_URL) ----------
+// Виджет сам запрашивает ссылку с iPhone — без своего сервера.
+// Поддерживаются: ответ ОРГП (forecast/bystop, разбирается эвристикой
+// parseOrgpForecast) и простой { "minutes": 12 } от своего мини-сервера.
+// Любая ошибка (сеть, таймаут, неожиданный формат) -> молча локальное расписание.
 if (LIVE_URL) {
   try {
     const req = new Request(LIVE_URL);
     req.timeoutInterval = 8;
+    req.headers = { "Accept": "application/json" };
     const data = await req.loadJSON();
-    if (typeof data.minutes === "number") {
-      bus = Math.max(0, Math.round(data.minutes));
+
+    let liveMinutes = null;
+
+    // простой формат своего сервера: { "minutes": 12 }  (в т.ч. "minutes": "12")
+    const direct = data && data.minutes;
+    if (typeof direct === "number" && isFinite(direct)) liveMinutes = Math.round(direct);
+    else if (typeof direct === "string" && /^\\d+$/.test(direct.trim())) liveMinutes = parseInt(direct, 10);
+
+    // формат ОРГП / любой другой JSON — эвристика по маршруту BUS_NUMBER
+    if (liveMinutes === null) {
+      const parsed = parseOrgpForecast(data, BUS_NUMBER, nowMin);
+      if (parsed && typeof parsed.minutes === "number") liveMinutes = parsed.minutes;
+    }
+
+    if (liveMinutes !== null && liveMinutes >= 0) {
+      bus = Math.min(180, Math.round(liveMinutes));
       isLive = true;
     }
   } catch (e) {
-    // сервер недоступен — молча используем расписание
+    // сеть недоступна / таймаут / ответ не JSON / неожиданный формат —
+    // молча остаёмся на локальном расписании
+    bus = minutesToBus();
+    isLive = false;
   }
 }
 
@@ -274,7 +437,12 @@ busText.font = Font.boldSystemFont(28);
 busText.textColor = canCatch ? GREEN : ORANGE;
 busText.minimumScaleFactor = 0.6;
 
-const l3 = right.addText(canCatch ? (isLive ? "До прибытия · онлайн" : "До прибытия") : "Не успеваешь — беги!");
+const busNote = isLive
+  ? "До прибытия · онлайн"
+  : LIVE_URL
+    ? "До прибытия · по расписанию"
+    : "До прибытия";
+const l3 = right.addText(canCatch ? busNote : "Не успеваешь — беги!");
 l3.font = Font.systemFont(11);
 l3.textColor = canCatch ? GRAY : ORANGE;
 
@@ -330,8 +498,19 @@ const BUS_TIMES = ${JSON.stringify(times)};
 // Автобус ходит каждые N минут (если BUS_TIMES пустой)
 const BUS_INTERVAL = ${Math.max(1, cfg.busInterval)};
 
-// Необязательно: ссылка на ваш сервер с «живыми» данными (Яндекс и т.п.).
-// Сервер должен вернуть JSON: { "minutes": 12 }. Пусто — считаем по расписанию.
+// Необязательно: ПРЯМАЯ ссылка на прогноз остановки — виджет запрашивает её
+// сам, с iPhone, без промежуточного сервера. Пусто — виджет работает только
+// по локальному расписанию (BUS_TIMES / BUS_INTERVAL).
+//
+// Пример (СПб / Колпино, открытая ручка транспорта):
+//   http://transport.orgp.spb.ru/Portal/transport/internalapi/forecast/bystop?stopID=<id>
+//
+// ВНИМАНИЕ: доступность этой ручки и точная схема её ответа пока НЕ подтверждены.
+// Поэтому ответ разбирается эвристикой parseOrgpForecast (см. ниже), а при любой
+// ошибке сети, таймауте или неожиданном формате виджет молча откатывается
+// на локальное расписание.
+//
+// Также поддерживается простой формат своего мини-сервера: { "minutes": 12 }.
 const LIVE_URL = ${JSON.stringify(cfg.liveUrl.trim())};
 ${BODY}`;
 }
