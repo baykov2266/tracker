@@ -10,21 +10,32 @@ createRoot(document.getElementById("root")!).render(
 );
 
 // ---------- PWA: офлайн-режим и запуск с домашнего экрана ----------
-// service worker работает только по https (или localhost) и только если файл
-// sw.js реально отдаётся сервером — поэтому ошибки глушим молча.
+// Регистрируем только по https/localhost: на http service worker недоступен.
+// Ошибки глушим — без него сайт работает как обычная страница.
 if ("serviceWorker" in navigator && location.protocol === "https:") {
+  const RELOAD_FLAG = "sw-reloaded-once";
+
+  // Если новая версия service worker'а перехватила управление — один раз
+  // перезагружаем страницу, чтобы гарантированно получить свежие файлы.
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (sessionStorage.getItem(RELOAD_FLAG)) return;
+    try {
+      sessionStorage.setItem(RELOAD_FLAG, "1");
+    } catch {
+      /* ignore */
+    }
+    window.location.reload();
+  });
+
   window.addEventListener("load", () => {
     navigator.serviceWorker
       .register("./sw.js", { updateViaCache: "none" })
       .then((reg) => {
-        // если ждёт новая версия — сразу активируем, чтобы обновления приходили
-        reg.addEventListener("updatefound", () => {
-          const worker = reg.installing;
-          worker?.addEventListener("statechange", () => {
-            if (worker.state === "installed" && navigator.serviceWorker.controller) {
-              worker.postMessage("skip-waiting");
-            }
-          });
+        // проверяем обновление при каждом открытии страницы
+        reg.update().catch(() => undefined);
+        // и когда вкладка снова становится активной (возврат на сайт)
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") reg.update().catch(() => undefined);
         });
       })
       .catch(() => {
