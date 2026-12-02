@@ -182,7 +182,15 @@ function useReveal<T extends HTMLElement>() {
       { threshold: 0.08, rootMargin: "0px 0px -40px 0px" }
     );
     io.observe(el);
-    return () => io.disconnect();
+
+    // страховка: если observer почему-то не сработал (старый Safari, ошибка
+    // в настройках), контент всё равно должен появиться, а не остаться невидимым
+    const fallback = window.setTimeout(() => el.classList.add("is-visible"), 1500);
+
+    return () => {
+      window.clearTimeout(fallback);
+      io.disconnect();
+    };
   }, []);
   return ref;
 }
@@ -203,7 +211,7 @@ function Section({
       ref={ref}
       className="reveal mt-16 transition-[opacity,transform] duration-700 ease-out"
     >
-      <h2 className="text-2xl sm:text-3xl font-bold mb-6">{title}</h2>
+      <h2 className="mb-4 text-[22px] leading-tight sm:mb-6 sm:text-3xl font-bold break-words">{title}</h2>
       {children}
     </section>
   );
@@ -290,8 +298,8 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#07070a] text-white">
-      <div className="aurora pointer-events-none fixed inset-0 -z-0 opacity-60 [background:radial-gradient(60%_40%_at_50%_0%,rgba(56,130,246,0.25),transparent_70%)]" />
+    <div className="min-h-screen overflow-x-clip bg-[#07070a] text-white">
+      <div className="aurora pointer-events-none fixed inset-0 -z-0 w-full max-w-full overflow-hidden opacity-60 [background:radial-gradient(60%_40%_at_50%_0%,rgba(56,130,246,0.25),transparent_70%)]" />
       <div className="relative mx-auto max-w-6xl px-3 sm:px-6 py-8 sm:py-14">
         {/* HERO */}
         <header className="text-center max-w-3xl mx-auto">
@@ -317,9 +325,9 @@ export default function App() {
 
         {/* GENERATOR */}
         <Section id="generator" title="1. Настрой и посмотри превью">
-          <div className="grid lg:grid-cols-2 gap-6">
+          <div className="grid gap-6 lg:grid-cols-2">
             {/* FORM */}
-            <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-4 sm:p-5 space-y-5 sm:space-y-6">
+            <div className="min-w-0 rounded-3xl border border-white/10 bg-white/[0.03] p-4 sm:p-5 space-y-5 sm:space-y-6">
               <div>
                 <div className="text-sm font-semibold mb-2 text-white/80">Уроки</div>
                 <div className="space-y-2">
@@ -500,7 +508,7 @@ export default function App() {
                 </label>
                 <div className="mt-1 text-xs text-white/40 leading-relaxed">
                     Вставь прямую ссылку на прогноз остановки (например,{" "}
-                    <code className="text-sky-300">
+                    <code className="break-all text-sky-300">
                       http://transport.orgp.spb.ru/Portal/transport/internalapi/forecast/bystop?stopID=...
                     </code>
                     ) — виджет запросит её сам, прямо с iPhone, без сервера. Оставь поле пустым,
@@ -517,7 +525,7 @@ export default function App() {
             </div>
 
             {/* PREVIEW */}
-            <div className="lg:sticky lg:top-6 self-start">
+            <div className="min-w-0 self-start lg:sticky lg:top-6">
               <div
                 className="rounded-3xl border border-white/10 p-3 sm:p-8 flex flex-col items-center gap-4 sm:gap-5"
                 style={{
@@ -555,7 +563,7 @@ export default function App() {
 
         {/* CODE */}
         <Section id="code" title="2. Скопируй готовый код">
-          <div className="rounded-3xl border border-white/10 bg-[#0d0d12] overflow-hidden">
+          <div className="min-w-0 rounded-3xl border border-white/10 bg-[#0d0d12] overflow-hidden">
             <div className="flex flex-col items-stretch gap-2 px-3 py-3 border-b border-white/10 sm:flex-row sm:items-center sm:justify-between sm:px-4">
               <div className="text-sm text-white/60 font-mono">Schedule Widget.js</div>
               <div className="flex gap-2">
