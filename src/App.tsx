@@ -68,6 +68,73 @@ http.createServer((req, res) => {
 }).listen(3000, () => console.log("http://localhost:3000"));
 `;
 
+/** Показывает, что сайт можно установить на домашний экран (PWA) */
+function InstallHint() {
+  const [mode, setMode] = useState<"ios" | "android" | "installed" | "none">("none");
+  const [closed, setClosed] = useState(() => {
+    try {
+      return localStorage.getItem("pwa-hint-closed") === "1";
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    const standalone =
+      window.matchMedia?.("(display-mode: standalone)").matches ||
+      // iOS Safari отдаёт это свойство
+      (navigator as unknown as { standalone?: boolean }).standalone === true;
+    if (standalone) return setMode("installed");
+
+    const ua = navigator.userAgent;
+    if (/iPad|iPhone|iPod/.test(ua)) return setMode("ios");
+    if (/Android/.test(ua)) return setMode("android");
+    setMode("none");
+  }, []);
+
+  if (closed || mode === "none" || mode === "installed") return null;
+
+  const hide = () => {
+    setClosed(true);
+    try {
+      localStorage.setItem("pwa-hint-closed", "1");
+    } catch {
+      /* ignore */
+    }
+  };
+
+  return (
+    <div className="animate-in pointer-events-auto fixed bottom-3 left-3 right-3 z-50 mx-auto max-w-md rounded-2xl border border-white/15 bg-[#0d0d12]/95 p-4 text-sm text-white/75 shadow-2xl backdrop-blur-xl sm:left-auto sm:right-4 sm:bottom-4">
+      <div className="flex items-start gap-3">
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-sky-500/20 text-base">📲</span>
+        <div className="min-w-0">
+          <div className="font-semibold text-white">Поставить как приложение</div>
+          <p className="mt-1 leading-relaxed">
+            {mode === "ios" ? (
+              <>
+                В Safari нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх) →{" "}
+                <b>«На экран "Домой"»</b>. Откроется на весь экран и будет работать офлайн.
+              </>
+            ) : (
+              <>
+                Меню браузера <b>⋮</b> → <b>«Установить приложение»</b> (или «Добавить на главный
+                экран»). Откроется на весь экран и будет работать офлайн.
+              </>
+            )}
+          </p>
+        </div>
+        <button
+          onClick={hide}
+          aria-label="Скрыть подсказку"
+          className="shrink-0 rounded-lg px-2 py-1 text-white/40 hover:bg-white/10 hover:text-white/80"
+        >
+          ✕
+        </button>
+      </div>
+    </div>
+  );
+}
+
 const inputCls =
   "w-full rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-sky-400/70";
 
@@ -776,6 +843,8 @@ export default function App() {
             ))}
           </div>
         </Section>
+
+        <InstallHint />
 
         <footer className="mt-16 text-center text-xs text-white/30">
           Настройки сохраняются в браузере. Scriptable — стороннее приложение, не связано с этим
